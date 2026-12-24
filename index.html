@@ -4,7 +4,7 @@
     <!-- Version: v2.2.1 | Status: Primary app build | Change: Stable mobile image preview and native long-press copying -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sharebills (Badtz.mos) v3.1.0</title>
+    <title>Sharebills v3.1.0</title>
     <meta name="theme-color" content="#8B6748">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1939,7 +1939,7 @@
             <div class="app-logo-icon"><i class="fa-solid fa-receipt" style="font-size:0.9rem"></i></div>
             <div>
                 <div class="app-logo-text">Sharebills <span style="font-family:var(--font-mono);font-size:0.78rem;color:var(--ink-3);font-weight:400">{{ appVersion }}</span></div>
-                <div class="app-logo-sub">by Badtz.mos</div>
+                <div class="app-logo-sub">ระบบแชร์ค่าใช้จ่าย</div>
             </div>
         </div>
         <div class="topbar-actions">
@@ -2774,6 +2774,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
 <script>
+    // ตั้งค่า Firebase ของคุณเองก่อนเปิดใช้งานระบบซิงก์
+    // Firebase Console > Project settings > Your apps > Web app > SDK setup and configuration
     const firebaseConfig = {
         apiKey: "AIzaSyCJ37D3ZZ8FzrWEPnnPJhKrCcaRxPzIZso",
         authDomain: "sharebills-c7c26.firebaseapp.com",
@@ -2783,7 +2785,9 @@
         messagingSenderId: "913342141266",
         appId: "1:913342141266:web:2fcb47e76403d68d6ce08b"
     };
-    firebase.initializeApp(firebaseConfig);
+    const firebaseConfigured = ['apiKey', 'authDomain', 'databaseURL', 'projectId', 'appId']
+        .every(key => typeof firebaseConfig[key] === 'string' && firebaseConfig[key].trim());
+    if (firebaseConfigured) firebase.initializeApp(firebaseConfig);
     const { createApp } = Vue;
 
     createApp({
@@ -2807,13 +2811,14 @@
                 shopManagerMode: 'view', selectedShopForManager: '', expandedShopPanels: {},
                 shopUiMode: 'view', shopPanelCollapsed: true,
                 newShopName: '', newShopDefaultPayer: '', newShopMembers: [], tempEditShopName: '',
-                roomId: '', syncStatus: 'กำลังเชื่อมต่อ Firebase...', syncReady: false
+                roomId: '', syncStatus: 'กำลังตรวจสอบ Firebase...', syncReady: false
             }
         },
         mounted() {
             this.loadBackups();
             // New Firebase project: never import old browser data automatically.
-            this.initFirebaseRoom();
+            if (firebaseConfigured) this.initFirebaseRoom();
+            else this.syncStatus = 'ยังไม่ได้ตั้งค่า Firebase ใหม่ · ระบบออนไลน์ยังไม่พร้อม';
             if (!this.memberPayments || typeof this.memberPayments !== 'object') this.memberPayments = {};
             if (!this.selectedPaymentMember || !this.people.includes(this.selectedPaymentMember)) this.selectedPaymentMember = this.people[0] || '';
             window.addEventListener('resize', this.handleWindowResize);
@@ -2982,7 +2987,7 @@
                 this.roomId = valid ? id : this.generateRoomId();
                 if (!valid) history.replaceState(null, '', location.pathname + location.search + '#' + this.roomId);
                 firebase.auth().signInAnonymously().then(() => {
-                    this._roomRef = firebase.database().ref('sharebillsRooms/' + this.roomId + '/data');
+                    this._roomRef = firebase.database().ref('sharebillsIndependentRooms/' + this.roomId + '/data');
                     this._roomListener = snapshot => {
                         if (this._localWritePending) return;
                         const data = snapshot.val();
@@ -3005,11 +3010,13 @@
                 return Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
             },
             copyRoomLink() {
+                if (!firebaseConfigured || !this.syncReady) { alert('ยังไม่ได้เชื่อมต่อ Firebase ใหม่'); return; }
                 const link = location.href;
                 if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).then(() => alert('คัดลอกลิงก์แล้ว ส่งให้เพื่อนเพื่อเปิดบิลเดียวกัน')).catch(() => prompt('คัดลอกลิงก์นี้', link));
                 else prompt('คัดลอกลิงก์นี้', link);
             },
             createNewRoom() {
+                if (!firebaseConfigured) { alert('กรุณาตั้งค่า Firebase ใหม่ก่อนสร้างบิลออนไลน์'); return; }
                 if (!confirm('สร้างบิลใหม่? บิลเดิมยังอยู่ที่ลิงก์เดิม กรุณาเก็บลิงก์ไว้ก่อน')) return;
                 location.href = location.pathname + location.search + '#' + this.generateRoomId();
                 location.reload();
@@ -3020,6 +3027,7 @@
                 this.syncStatus = 'กำลังบันทึก...';
                 this._syncTimer = setTimeout(async () => {
                     try {
+                        if (!this._roomRef) throw new Error('Firebase ยังไม่พร้อม');
                         await this._roomRef.set(this.getCleanData());
                         this.syncStatus = 'บันทึกบน Firebase แล้ว';
                     } catch (error) { this.syncStatus = 'บันทึกไม่สำเร็จ: ' + error.message; alert(this.syncStatus); }
@@ -3034,17 +3042,17 @@
                 }));
             },
             saveData() {
-                if (this.syncReady && !this._applyingRemote) this.queueFirebaseSave();
+                if (this.syncReady && this._roomRef && !this._applyingRemote) this.queueFirebaseSave();
                 try {
-                    localStorage.setItem('bill_v1_0_0', JSON.stringify(this.getCleanData()));
-                    localStorage.setItem('current_bill_id', this.currentLoadedId ?? '');
+                    localStorage.setItem('sharebills_independent_bill_v1', JSON.stringify(this.getCleanData()));
+                    localStorage.setItem('sharebills_independent_current_id', this.currentLoadedId ?? '');
                     this.isModified = true;
                 } catch (err) { alert('บันทึกไม่สำเร็จ: พื้นที่เบราว์เซอร์อาจเต็ม กรุณา Export ข้อมูลเป็น JSON และลดขนาดรูป QR'); }
             },
             loadCurrentSession() {
-                let d = null; try { d = JSON.parse(localStorage.getItem('bill_v1_0_0')); } catch (err) { alert('ข้อมูลที่บันทึกไว้เสียหาย กรุณานำเข้าไฟล์สำรอง'); }
+                let d = null; try { d = JSON.parse(localStorage.getItem('sharebills_independent_bill_v1')); } catch (err) { alert('ข้อมูลที่บันทึกไว้เสียหาย กรุณานำเข้าไฟล์สำรอง'); }
                 if(d) { const currentBackups = this.backups; Object.assign(this.$data, d); this.backups = currentBackups; }
-                this.currentLoadedId = localStorage.getItem('current_bill_id') ? parseInt(localStorage.getItem('current_bill_id')) : null;
+                this.currentLoadedId = localStorage.getItem('sharebills_independent_current_id') ? parseInt(localStorage.getItem('sharebills_independent_current_id')) : null;
             },
             
             // --- Export / Import ---
@@ -3072,10 +3080,10 @@
                     try {
                         const imported = JSON.parse(event.target.result);
                         if(confirm('ต้องการเขียนทับข้อมูลทั้งหมดด้วยข้อมูลจากไฟล์ที่เลือกใช่หรือไม่?')) {
-                            if (this.syncReady && imported.current) this._roomRef.set(imported.current).catch(err => alert(err.message));
-                            localStorage.setItem('bill_v1_0_0', JSON.stringify(imported.current));
-                            localStorage.setItem('backups_v1_0', JSON.stringify(imported.backups));
-                            localStorage.setItem('current_bill_id', imported.currentId);
+                            if (this.syncReady && this._roomRef && imported.current) this._roomRef.set(imported.current).catch(err => alert(err.message));
+                            localStorage.setItem('sharebills_independent_bill_v1', JSON.stringify(imported.current));
+                            localStorage.setItem('sharebills_independent_backups_v1', JSON.stringify(imported.backups));
+                            localStorage.setItem('sharebills_independent_current_id', imported.currentId);
                             location.reload();
                         }
                     } catch(err) { alert('ไฟล์ไม่ถูกต้อง กรุณาเลือกไฟล์ .json ของ Sharebills เท่านั้น'); }
@@ -3603,11 +3611,11 @@
             },
             createBackup() { const n = prompt("ระบุชื่อบิล:") || new Date().toLocaleString(); const id = Date.now(); const b = { id: id, name: n, time: new Date().toLocaleString(), data: this.getCleanData() }; this.backups.unshift(b); this.saveBackupsToStorage(); this.currentLoadedId = id; this.saveData(); this.isModified = false; this.showToast(); },
             updateCurrentBackup() { const idx = this.backups.findIndex(b => b.id === this.currentLoadedId); if(idx > -1) { this.backups[idx].data = this.getCleanData(); this.backups[idx].time = new Date().toLocaleString(); this.saveBackupsToStorage(); this.isModified = false; this.showToast(); } },
-            loadBackups() { try { const b = JSON.parse(localStorage.getItem('backups_v1_0')); this.backups = Array.isArray(b) ? b : []; } catch (err) { this.backups = []; } },
-            saveBackupsToStorage() { try { localStorage.setItem('backups_v1_0', JSON.stringify(this.backups)); } catch (err) { alert('บันทึกประวัติไม่สำเร็จ: พื้นที่จัดเก็บอาจเต็ม กรุณา Export JSON'); } },
+            loadBackups() { try { const b = JSON.parse(localStorage.getItem('sharebills_independent_backups_v1')); this.backups = Array.isArray(b) ? b : []; } catch (err) { this.backups = []; } },
+            saveBackupsToStorage() { try { localStorage.setItem('sharebills_independent_backups_v1', JSON.stringify(this.backups)); } catch (err) { alert('บันทึกประวัติไม่สำเร็จ: พื้นที่จัดเก็บอาจเต็ม กรุณา Export JSON'); } },
             restoreBackup(idx) { if(confirm('โหลดข้อมูลประวัตินี้หรือไม่? (ข้อมูลปัจจุบันจะถูกเขียนทับ)')) { const b = JSON.parse(JSON.stringify(this.backups[idx])); const curB = this.backups; Object.assign(this.$data, b.data); this.backups = curB; this.currentLoadedId = b.id; this.saveData(); this.isModified = false; bootstrap.Modal.getInstance(document.getElementById('backupModal')).hide(); } },
             removeBackup(idx) { if(confirm('ลบประวัติ?')) { if (this.backups[idx].id === this.currentLoadedId) this.currentLoadedId = null; this.backups.splice(idx, 1); this.saveBackupsToStorage(); } },
-            resetAll() { if(confirm('ล้างข้อมูลของบิลนี้บน Firebase สำหรับทุกคน?')) { if (this.syncReady) this._roomRef.remove().then(() => location.reload()).catch(e => alert(e.message)); } },
+            resetAll() { if(confirm('ล้างข้อมูลของบิลนี้บน Firebase สำหรับทุกคน?')) { if (this.syncReady && this._roomRef) this._roomRef.remove().then(() => location.reload()).catch(e => alert(e.message)); } },
             onDragStartShop(e, i) { e.dataTransfer.setData('type', 'shop'); e.dataTransfer.setData('index', i); },
             onDropShop(e, t) { if(this.shopManagerMode !== 'editor') return; if(e.dataTransfer.getData('type')==='shop') { const f = e.dataTransfer.getData('index'); const item = this.savedShops.splice(f, 1)[0]; this.savedShops.splice(t, 0, item); this.saveData(); } },
             onDragStartGroup(e, shopName) { e.dataTransfer.setData('type', 'shop-group'); e.dataTransfer.setData('shop', shopName); e.dataTransfer.effectAllowed = 'move'; },
