@@ -4,11 +4,11 @@
     <!-- Version: v2.2.1 | Status: Primary app build | Change: Stable mobile image preview and native long-press copying -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BillSpliter (Badtz.mos) v2.2.1</title>
-    <meta name="theme-color" content="#5C6BC0">
+    <title>Sharebills (Badtz.mos) v3.1.0</title>
+    <meta name="theme-color" content="#8B6748">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="BillSpliter">
+    <meta name="apple-mobile-web-app-title" content="Sharebills">
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="./icons/icon.svg">
@@ -26,25 +26,25 @@
             --font-mono: 'DM Mono', monospace;
 
             /* Palette */
-            --bg:          #F7F6F3;        /* warm off-white */
+            --bg:          #F7F3EE;        /* warm off-white */
             --surface:     #FFFFFF;
-            --surface-2:   #F2F1EE;        /* slightly tinted card bg */
-            --border:      #E4E2DC;
-            --border-focus:#9B8EA0;
+            --surface-2:   #EFE7DC;        /* slightly tinted card bg */
+            --border:      #DDCFC0;
+            --border-focus:#9B7655;
 
             /* Ink */
-            --ink-1:       #1C1917;        /* primary text */
-            --ink-2:       #6B6560;        /* secondary */
-            --ink-3:       #A89F98;        /* placeholder */
+            --ink-1:       #30251D;        /* primary text */
+            --ink-2:       #756456;        /* secondary */
+            --ink-3:       #A48F7C;        /* placeholder */
 
             /* Accents — muted, not screaming */
-            --accent:      #5C6BC0;        /* dusty indigo */
-            --accent-soft: #EEF0FB;
-            --accent-dark: #3949AB;
+            --accent:      #8B6748;        /* dusty indigo */
+            --accent-soft: #F4E9DD;
+            --accent-dark: #69472F;
 
-            --shop:        #8B6F47;        /* warm tan for shop/category */
-            --shop-soft:   #F5EFE6;
-            --shop-border: #D4B896;
+            --shop:        #9C7958;        /* warm tan for shop/category */
+            --shop-soft:   #F5EBDE;
+            --shop-border: #D5B89B;
 
             --ok:          #4CAF7D;
             --ok-soft:     #E8F5EE;
@@ -102,7 +102,7 @@
         #app.app-shell {
             height: 100dvh;
             display: grid;
-            grid-template-rows: auto 1fr;
+            grid-template-rows: auto auto 1fr;
             overflow: hidden;
             padding: var(--app-outer-padding-y) var(--app-outer-padding-x) 0 !important;
         }
@@ -397,7 +397,7 @@
 
         /* ── Split toggle ── */
         .split-toggle {
-            display: grid; grid-template-columns: 1fr 1fr;
+            display: grid; grid-template-columns: repeat(3, 1fr);
             background: var(--surface-2); border-radius: var(--r-sm);
             padding: 3px; gap: 3px; border: 1px solid var(--border);
         }
@@ -946,7 +946,7 @@
         }
         .summary-total-amount {
             font-family: var(--font-mono);
-            font-size: 1.75rem;
+            font-size: clamp(1.3rem, 5vw, 1.75rem);
             font-weight: 600;
             line-height: 1.1;
         }
@@ -1448,7 +1448,7 @@
             isolation: isolate;
         }
         .receipt-container .text-primary { color: var(--accent) !important; }
-        .receipt-container .text-warning { color: #F6C453 !important; }
+        .receipt-container .text-warning { color: #E7BC83 !important; }
         .receipt-container .text-success { color: var(--ok) !important; }
         .receipt-container .text-danger { color: var(--danger) !important; }
         .receipt-container .text-muted,
@@ -1927,12 +1927,18 @@
         </div>
     </div>
 
+        <!-- Firebase room controls -->
+        <div class="sync-strip" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;font-size:0.8rem;color:var(--ink-2)">
+            <span aria-live="polite">☁ {{ syncStatus }}</span>
+            <button type="button" class="btn btn-sm btn-outline-primary" @click="copyRoomLink">คัดลอกลิงก์บิลนี้</button>
+            <button type="button" class="btn btn-sm btn-secondary" @click="createNewRoom">สร้างบิลใหม่</button>
+        </div>
     <!-- Topbar -->
     <header class="topbar app-header">
         <div class="app-logo">
             <div class="app-logo-icon"><i class="fa-solid fa-receipt" style="font-size:0.9rem"></i></div>
             <div>
-                <div class="app-logo-text">BillSpliter <span style="font-family:var(--font-mono);font-size:0.78rem;color:var(--ink-3);font-weight:400">{{ appVersion }}</span></div>
+                <div class="app-logo-text">Sharebills <span style="font-family:var(--font-mono);font-size:0.78rem;color:var(--ink-3);font-weight:400">{{ appVersion }}</span></div>
                 <div class="app-logo-sub">by Badtz.mos</div>
             </div>
         </div>
@@ -2135,6 +2141,8 @@
                             <div class="split-toggle">
                                 <input type="radio" class="btn-check" id="splitEqual" value="equal" v-model="splitMode">
                                 <label for="splitEqual">หารเท่ากัน</label>
+                                <input type="radio" class="btn-check" id="splitQuantity" value="quantity" v-model="splitMode">
+                                <label for="splitQuantity">ตามจำนวน</label>
                                 <input type="radio" class="btn-check" id="splitCustom" value="custom" v-model="splitMode">
                                 <label for="splitCustom">ระบุยอดเอง</label>
                             </div>
@@ -2152,6 +2160,15 @@
                                     <div class="d-flex flex-wrap" style="gap:4px;max-height:180px;overflow-y:auto">
                                         <div v-for="p in activeShopMembers" :key="p" class="member-chip" :class="{ active: form.consumers.includes(p) }" @click="toggleConsumer(p)">{{ p }}</div>
                                     </div>
+                                </div>
+                                <div v-else-if="splitMode === 'quantity'">
+                                    <div class="custom-split-title mb-2">จำนวนที่แต่ละคนสั่ง (ชิ้น / จาน)</div>
+                                    <div class="custom-split-hint mb-2">กรอกราคารวมของเมนูด้านบน ระบบจะแบ่งตามจำนวน เช่น 2 จาน และ 1 จาน จะหาร 2:1</div>
+                                    <div v-for="p in activeShopMembers" :key="'qty-'+p" class="custom-split-row mb-2">
+                                        <label class="custom-split-person" :for="'qty-'+p"><strong>{{ p }}</strong></label>
+                                        <input class="form-control" :id="'qty-'+p" type="number" min="0" max="9999" step="1" inputmode="numeric" :value="quantities[p] || 0" @input="setQuantity(p, $event.target.value)">
+                                    </div>
+                                    <div class="custom-split-hint">รวม {{ totalQuantity }} หน่วย · ราคาต่อหน่วยประมาณ {{ formatNumber(totalQuantity ? (Number(form.price) || 0) / totalQuantity : 0) }} บาท</div>
                                 </div>
                                 <div v-else>
                                     <div class="custom-split-head">
@@ -2216,25 +2233,26 @@
 
                 <!-- Payment Card -->
                 <div class="app-card" v-show="leftPanelTab === 'payment'">
-                    <div class="card-label"><i class="fa-solid fa-qrcode" style="font-size:0.72rem"></i>ช่องทางรับเงิน</div>
-                    <select class="form-select mb-2" v-model="payment.type">
-                        <option value="qrcode">QR Code</option>
-                        <option value="promptpay">พร้อมเพย์ (PromptPay)</option>
-                        <option value="bank">บัญชีธนาคาร</option>
+                    <div class="card-label"><i class="fa-solid fa-qrcode"></i> ช่องทางรับเงินรายสมาชิก</div>
+                    <label class="manager-field-label">เลือกสมาชิกเพื่อจัดการช่องทางรับเงิน</label>
+                    <select class="form-select mb-3" v-model="selectedPaymentMember">
+                        <option value="" disabled>เลือกสมาชิก</option>
+                        <option v-for="p in people" :key="p" :value="p">{{ p }}</option>
                     </select>
-                    <div v-if="payment.type === 'bank'"><input type="text" class="form-control mb-2" v-model="payment.bankName" placeholder="ชื่อธนาคาร"></div>
-                    <div v-if="payment.type !== 'qrcode'"><input type="text" class="form-control mb-2" v-model="payment.detail" placeholder="เลขบัญชี / เบอร์โทร"></div>
-                    <div v-if="payment.type === 'qrcode'">
-                        <label class="qr-upload-btn mb-2">
-                            <i class="fa-solid fa-qrcode me-2" style="font-size:1.1rem"></i>
-                            <span style="font-size:0.82rem">อัปโหลดรูป QR Code</span>
-                            <input type="file" hidden @change="uploadQR" accept="image/*">
+                    <template v-if="selectedPaymentMember">
+                        <select class="form-select mb-2" :value="getMemberPayment(selectedPaymentMember).type" @change="setMemberPaymentField('type', $event.target.value)">
+                            <option value="qrcode">QR Code</option><option value="promptpay">พร้อมเพย์</option><option value="bank">บัญชีธนาคาร</option>
+                        </select>
+                        <input v-if="getMemberPayment(selectedPaymentMember).type === 'bank'" class="form-control mb-2" placeholder="ชื่อธนาคาร" :value="getMemberPayment(selectedPaymentMember).bankName" @input="setMemberPaymentField('bankName', $event.target.value)">
+                        <input v-if="getMemberPayment(selectedPaymentMember).type !== 'qrcode'" class="form-control mb-2" placeholder="เลขบัญชี / เบอร์พร้อมเพย์" :value="getMemberPayment(selectedPaymentMember).detail" @input="setMemberPaymentField('detail', $event.target.value)">
+                        <label v-if="getMemberPayment(selectedPaymentMember).type === 'qrcode'" class="qr-upload-btn mb-2">
+                            <i class="fa-solid fa-qrcode me-2"></i>อัปโหลด QR ของ {{ selectedPaymentMember }}
+                            <input type="file" hidden accept="image/png,image/jpeg,image/webp" @change="uploadMemberQR">
                         </label>
-                        <div v-if="payment.qrImage" class="text-center mb-2 p-2 rounded" style="background:var(--surface-2);border:1px solid var(--border)">
-                            <img :src="payment.qrImage" style="height: 110px; object-fit: contain; border-radius:var(--r-sm)">
-                        </div>
-                    </div>
-                    <input type="text" class="form-control" v-model="payment.name" placeholder="ชื่อบัญชี">
+                        <img v-if="getMemberPayment(selectedPaymentMember).type === 'qrcode' && getMemberPayment(selectedPaymentMember).qrImage" :src="getMemberPayment(selectedPaymentMember).qrImage" alt="QR" style="width:130px;max-width:100%;display:block;margin:8px auto">
+                        <input class="form-control" placeholder="ชื่อบัญชี" :value="getMemberPayment(selectedPaymentMember).name" @input="setMemberPaymentField('name', $event.target.value)">
+                    </template>
+                    <p v-else class="text-muted small">เพิ่มสมาชิกที่แท็บ Member ก่อน</p>
                 </div>
             </div>
         </aside>
@@ -2665,14 +2683,13 @@
                         <section class="summary-mobile-section">
                             <div class="summary-mobile-title">
                                 <h3><i class="fa-solid fa-qrcode me-1"></i>ช่องทางรับเงิน</h3>
-                                <span>{{ payment.type === 'qrcode' ? 'QR' : payment.type === 'promptpay' ? 'PromptPay' : 'Bank' }}</span>
+                                <span>{{ people.length }} สมาชิก</span>
                             </div>
-                            <div class="payment-mobile-card">
-                                <img v-if="payment.type === 'qrcode' && payment.qrImage" :src="payment.qrImage" class="payment-mobile-qr" alt="QR Code">
-                                <div v-else-if="payment.detail || payment.bankName || payment.name" class="payment-mobile-detail">
-                                    <div v-if="payment.bankName">{{ payment.bankName }}</div>
-                                    <div v-if="payment.detail">{{ payment.detail }}</div>
-                                    <div v-if="payment.name">{{ payment.name }}</div>
+                            <div class="payment-mobile-card" v-for="p in people" :key="'pay-'+p">
+                                <div class="fw-bold">{{ p }}</div>
+                                <img v-if="getMemberPayment(p).type === 'qrcode' && getMemberPayment(p).qrImage" :src="getMemberPayment(p).qrImage" class="payment-mobile-qr" :alt="'QR '+p">
+                                <div v-else-if="getMemberPayment(p).detail || getMemberPayment(p).bankName || getMemberPayment(p).name" class="payment-mobile-detail">
+                                    <div>{{ getMemberPayment(p).bankName }}</div><div>{{ getMemberPayment(p).detail }}</div><div>{{ getMemberPayment(p).name }}</div>
                                 </div>
                                 <div v-else class="summary-empty-state">ยังไม่ได้ระบุช่องทางรับเงิน</div>
                             </div>
@@ -2730,21 +2747,16 @@
                                 </tbody>
                             </table>
                         </div>
-                        <div class="receipt-right">
-                            <h5 class="fw-bold text-primary mb-4 text-center w-100 bg-light py-2 rounded border border-light"><i class="fa-solid fa-qrcode me-2"></i>ช่องทางชำระเงิน</h5>
-                            <div v-if="payment.type === 'qrcode'" class="text-center w-100">
-                                <div v-if="payment.qrImage" class="receipt-qr-frame mb-3 mx-auto"><img :src="payment.qrImage" class="receipt-qr-image"></div>
-                                <div v-else class="text-muted mb-3 border rounded p-4 bg-light"><i class="fa-solid fa-image text-black-50 mb-2 fs-3"></i><br>ยังไม่ได้อัปโหลด QR Code</div>
-                                <div v-if="payment.name" class="fs-4 fw-bold text-secondary mt-2"><i class="fa-solid fa-user me-2"></i>{{ payment.name }}</div>
+                            <div class="receipt-right">
+                                <h5 class="fw-bold text-primary mb-3 text-center w-100 bg-light py-2 rounded">ช่องทางรับเงิน</h5>
+                                <div v-for="p in people" :key="'receipt-pay-'+p" class="w-100 text-center border-bottom pb-3 mb-3">
+                                    <div class="fw-bold mb-2">{{ p }}</div>
+                                    <img v-if="getMemberPayment(p).type === 'qrcode' && getMemberPayment(p).qrImage" :src="getMemberPayment(p).qrImage" class="receipt-qr-image" style="max-width:170px">
+                                    <div v-else-if="getMemberPayment(p).detail || getMemberPayment(p).bankName" class="small">{{ getMemberPayment(p).bankName }} {{ getMemberPayment(p).detail }}</div>
+                                    <div v-else class="text-muted small">ยังไม่ได้ระบุช่องทางรับเงิน</div>
+                                    <div class="small">{{ getMemberPayment(p).name }}</div>
+                                </div>
                             </div>
-                            <div v-else class="w-100 bg-light p-4 rounded-4 border text-center shadow-sm">
-                                <div class="text-muted mb-3 fs-6 fw-medium"><i class="fa-solid fa-building-columns me-1"></i>{{ payment.type === 'promptpay' ? 'พร้อมเพย์' : 'บัญชีธนาคาร' }} <span v-if="payment.bankName" class="text-primary fw-bold d-block mt-2 fs-5">[{{ payment.bankName }}]</span></div>
-                                <div v-if="payment.detail" class="fw-bold text-dark mb-3 bg-white py-2 border rounded shadow-sm" style="font-size: 1.8rem; letter-spacing: 1px;">{{ payment.detail }}</div>
-                                <div v-else class="text-muted mb-3">ยังไม่ได้ระบุเลขบัญชี</div>
-                                <div v-if="payment.name" class="fs-4 text-secondary fw-bold"><i class="fa-solid fa-user me-2"></i>{{ payment.name }}</div>
-                            </div>
-                            <div class="text-center mt-auto pt-4 text-muted small opacity-50 w-100 border-top mt-4">Create by <b>Badtz.mos</b> | BillSpliter</div>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -2754,11 +2766,24 @@
 
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
 <script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyCJ37D3ZZ8FzrWEPnnPJhKrCcaRxPzIZso",
+        authDomain: "sharebills-c7c26.firebaseapp.com",
+        databaseURL: "https://sharebills-c7c26-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "sharebills-c7c26",
+        storageBucket: "sharebills-c7c26.firebasestorage.app",
+        messagingSenderId: "913342141266",
+        appId: "1:913342141266:web:2fcb47e76403d68d6ce08b"
+    };
+    firebase.initializeApp(firebaseConfig);
     const { createApp } = Vue;
 
     createApp({
@@ -2767,7 +2792,7 @@
                 zoomLevel: 1, leftPanelTab: 'member', people: [], currentShop: '', savedShops: [], shopDefaults: {}, activeShopMembers: [],
                 expenses: [], backups: [], currentLoadedId: null, isModified: false,
                 form: { id: null, item: '', price: null, payer: '', consumers: [] },
-                splitMode: 'equal', customInputMode: 'amount', customAmounts: {}, customPercents: {},
+                splitMode: 'equal', quantities: {}, customInputMode: 'amount', customAmounts: {}, customPercents: {},
                 customAmountInputs: {}, customPercentInputs: {},
                 calculatorTarget: null, calculatorExpression: '',
                 summaryIsOpen: false, receiptImageState: 'idle', receiptImageBlob: null,
@@ -2775,18 +2800,22 @@
                 receiptPreviewUrl: '', isPreparingReceiptPreview: false, receiptPreviewMessage: '', receiptPreviewRequest: 0,
                 receiptImageSignature: '', receiptImageGeneration: 0,
                 receiptPreparationMessage: '', receiptExportMessage: '', isSavingReceipt: false,
-                appVersion: 'v2.2.1', appStatus: 'mobile-image-preview-release',
-                payment: { type: 'qrcode', detail: '', name: '', bankName: '', qrImage: null },
+                appVersion: 'v3.0.0', appStatus: 'stability-and-money-fixes',
+                payment: { type: 'qrcode', detail: '', name: '', bankName: '', qrImage: null }, memberPayments: {}, selectedPaymentMember: '',
                 showMemberInput: false, newPerson: '', editingMemberIdx: -1, tempMemberName: '',
                 editingIndex: null, editingShopIdx: -1, tempShopName: '', shopMemberMap: {},
                 shopManagerMode: 'view', selectedShopForManager: '', expandedShopPanels: {},
                 shopUiMode: 'view', shopPanelCollapsed: true,
-                newShopName: '', newShopDefaultPayer: '', newShopMembers: [], tempEditShopName: ''
+                newShopName: '', newShopDefaultPayer: '', newShopMembers: [], tempEditShopName: '',
+                roomId: '', syncStatus: 'กำลังเชื่อมต่อ Firebase...', syncReady: false
             }
         },
         mounted() {
             this.loadBackups();
-            this.loadCurrentSession();
+            // New Firebase project: never import old browser data automatically.
+            this.initFirebaseRoom();
+            if (!this.memberPayments || typeof this.memberPayments !== 'object') this.memberPayments = {};
+            if (!this.selectedPaymentMember || !this.people.includes(this.selectedPaymentMember)) this.selectedPaymentMember = this.people[0] || '';
             window.addEventListener('resize', this.handleWindowResize);
             const summaryModal = document.getElementById('summaryModal');
             summaryModal.addEventListener('shown.bs.modal', this.handleSummaryShown);
@@ -2798,6 +2827,8 @@
             summaryModal?.removeEventListener('shown.bs.modal', this.handleSummaryShown);
             summaryModal?.removeEventListener('hide.bs.modal', this.handleSummaryHidden);
             this.handleSummaryHidden();
+            if (this._roomRef && this._roomListener) this._roomRef.off('value', this._roomListener);
+            clearTimeout(this._syncTimer);
         },
         computed: {
             receiptPlatform() {
@@ -2817,6 +2848,7 @@
                 if (this.receiptImageState === 'ready' && this.supportsReceiptCopy()) return this.receiptPlatform === 'desktop' ? 'คัดลอกรูปแล้วเปิด LINE เพื่อวาง หากวางไม่ได้ ลอง “เปิดรูป”' : 'คัดลอกรูปแล้วลองวางใน LINE หากไม่มีรูป ให้เลือก “เปิดรูป” เพื่อคัดลอกหรือบันทึกด้วยเมนูของเครื่อง';
                 return this.receiptImageState === 'unsupported' ? 'เบราว์เซอร์นี้คัดลอกอัตโนมัติไม่ได้ ลอง “เปิดรูป” แล้วกดค้างเพื่อคัดลอก หรือใช้ “บันทึกภาพ”' : '';
             },
+            totalQuantity() { return this.activeShopMembers.reduce((n,p) => n + (Number(this.quantities[p]) || 0), 0); },
             sumCustomAmount() { return Object.values(this.customAmounts).reduce((a, b) => a + (parseFloat(b) || 0), 0); },
             sumCustomPercent() { return Object.values(this.customPercents).reduce((a, b) => a + (parseFloat(b) || 0), 0); },
             customRemainingAmount() { return Math.max((parseFloat(this.form.price) || 0) - this.sumCustomAmount, 0); },
@@ -2856,9 +2888,10 @@
                 return `${this.formatNumber(this.roundSplitValue(limited))}${unit}${suffix}`;
             },
             isFormValid() {
-                if(!this.form.item || !Number.isFinite(Number(this.form.price)) || !this.form.price || this.form.price <= 0 || !this.form.payer) return false;
-                if(this.splitMode === 'equal') return this.form.consumers.length > 0;
-                return Math.abs(this.sumCustomAmount - this.form.price) < 0.011;
+                if (!this.currentShop || !this.savedShops.includes(this.currentShop) || !this.form.item?.trim() || !Number.isFinite(Number(this.form.price)) || this.form.price <= 0 || Math.round(this.form.price * 100) !== this.form.price * 100 && Math.abs(Math.round(this.form.price * 100) - this.form.price * 100) > 1e-7 || !this.people.includes(this.form.payer)) return false;
+                if(this.splitMode === 'equal') return this.form.consumers.length > 0 && this.form.consumers.every(p => this.people.includes(p) && this.activeShopMembers.includes(p));
+                if(this.splitMode === 'quantity') return this.totalQuantity > 0 && Number.isSafeInteger(this.totalQuantity);
+                return this.activeShopMembers.length > 0 && Math.abs(this.sumCustomAmount - this.form.price) < 0.005;
             },
             totalTripPrice() { return this.expenses.reduce((sum, item) => sum + item.price, 0); },
             groupedExpenses() {
@@ -2867,14 +2900,42 @@
                     return items.length > 0 ? { name: shopName, items, total: items.reduce((s, e) => s + e.price, 0) } : null;
                 }).filter(g => g);
             },
+            // Calculate in integer satang; distribute remainder deterministically.
+            getSharesInSatang(ex) {
+                const price = Math.round(Number(ex.price || 0) * 100);
+                if (!Number.isSafeInteger(price) || price < 0) return {};
+                if (ex.quantitySplit) {
+                    const entries = Object.entries(ex.quantities || {}).filter(([p,q]) => this.people.includes(p) && Number(q) > 0);
+                    const total = entries.reduce((sum,[,q]) => sum + Number(q), 0);
+                    if (!total) return {};
+                    const parts = entries.map(([p,q]) => ({p, raw: price * Number(q) / total}));
+                    const base = parts.map(x => Math.floor(x.raw));
+                    let remaining = price - base.reduce((a,b) => a+b,0);
+                    const order = parts.map((x,i) => ({i, frac: x.raw-base[i]})).sort((a,b) => b.frac-a.frac || a.i-b.i);
+                    for (let i=0;i<remaining;i++) base[order[i].i]++;
+                    return Object.fromEntries(parts.map((x,i) => [x.p,base[i]]));
+                }
+                if (ex.customSplit) {
+                    const entries = Object.entries(ex.customAmounts || {}).filter(([p]) => this.people.includes(p));
+                    return Object.fromEntries(entries.map(([p, value]) => [p, Math.round(Number(value || 0) * 100)]));
+                }
+                const consumers = [...new Set(ex.consumers || [])].filter(p => this.people.includes(p));
+                if (!consumers.length) return {};
+                const base = Math.floor(price / consumers.length), extra = price % consumers.length;
+                return Object.fromEntries(consumers.map((p, i) => [p, base + (i < extra ? 1 : 0)]));
+            },
             summary() {
-                let map = {}; this.people.forEach(p => map[p] = { name: p, consumed: 0, paid: 0, net: 0 });
+                const map = new Map(this.people.map(p => [p, { name: p, consumedCents: 0, paidCents: 0 }]));
                 this.expenses.forEach(ex => {
-                    if(map[ex.payer]) map[ex.payer].paid += ex.price;
-                    if(ex.customSplit) { Object.entries(ex.customAmounts).forEach(([p, amt]) => { if(map[p]) map[p].consumed += amt; }); } 
-                    else { ex.consumers.forEach(c => { if(map[c]) map[c].consumed += (ex.price / ex.consumers.length); }); }
+                    if (map.has(ex.payer)) map.get(ex.payer).paidCents += Math.round(Number(ex.price || 0) * 100);
+                    Object.entries(this.getSharesInSatang(ex)).forEach(([p, cents]) => {
+                        if (map.has(p)) map.get(p).consumedCents += cents;
+                    });
                 });
-                return Object.values(map).map(p => { p.consumed = Math.round(p.consumed); p.net = Math.round(p.paid - p.consumed); return p; }).sort((a,b) => b.net - a.net);
+                return [...map.values()].map(p => ({
+                    name: p.name, consumed: p.consumedCents / 100,
+                    paid: p.paidCents / 100, net: (p.paidCents - p.consumedCents) / 100
+                })).sort((a,b) => b.net - a.net);
             },
             settlements() {
                 const creditors = this.summary
@@ -2890,14 +2951,14 @@
                 while (debtorIndex < debtors.length && creditorIndex < creditors.length) {
                     const debtor = debtors[debtorIndex];
                     const creditor = creditors[creditorIndex];
-                    const amount = Math.min(debtor.amount, creditor.amount);
+                    const amount = Math.round(Math.min(debtor.amount, creditor.amount) * 100) / 100;
 
                     if (amount > 0) {
                         result.push({ from: debtor.name, to: creditor.name, amount });
                     }
 
-                    debtor.amount -= amount;
-                    creditor.amount -= amount;
+                    debtor.amount = Math.round((debtor.amount - amount) * 100) / 100;
+                    creditor.amount = Math.round((creditor.amount - amount) * 100) / 100;
 
                     if (debtor.amount <= 0) debtorIndex++;
                     if (creditor.amount <= 0) creditorIndex++;
@@ -2915,20 +2976,73 @@
             }
         },
         methods: {
+            initFirebaseRoom() {
+                const id = location.hash.slice(1);
+                const valid = /^[A-Za-z0-9_-]{22,64}$/.test(id);
+                this.roomId = valid ? id : this.generateRoomId();
+                if (!valid) history.replaceState(null, '', location.pathname + location.search + '#' + this.roomId);
+                firebase.auth().signInAnonymously().then(() => {
+                    this._roomRef = firebase.database().ref('sharebillsRooms/' + this.roomId + '/data');
+                    this._roomListener = snapshot => {
+                        if (this._localWritePending) return;
+                        const data = snapshot.val();
+                        if (data && typeof data === 'object') {
+                            this._applyingRemote = true;
+                            const fields = ['people','expenses','currentShop','savedShops','shopDefaults','activeShopMembers','shopMemberMap','payment','memberPayments'];
+                            const defaults = {people:[],expenses:[],currentShop:'',savedShops:[],shopDefaults:{},activeShopMembers:[],shopMemberMap:{},payment:{type:'qrcode',detail:'',name:'',bankName:'',qrImage:null},memberPayments:{}};
+                            fields.forEach(key => { this[key] = data[key] == null ? defaults[key] : data[key]; });
+                            this.selectedPaymentMember = this.people.includes(this.selectedPaymentMember) ? this.selectedPaymentMember : (this.people[0] || '');
+                            this._applyingRemote = false;
+                        }
+                        this.syncReady = true;
+                        this.syncStatus = 'เชื่อมต่อแล้ว · บิล ' + this.roomId.slice(0,8);
+                    };
+                    this._roomRef.on('value', this._roomListener, error => { this.syncReady = false; this.syncStatus = 'อ่านข้อมูลไม่ได้: ' + error.message; });
+                }).catch(error => { this.syncStatus = 'เข้าสู่ระบบ Firebase ไม่สำเร็จ: ' + error.message; });
+            },
+            generateRoomId() {
+                const bytes = new Uint8Array(24); crypto.getRandomValues(bytes);
+                return Array.from(bytes, b => b.toString(16).padStart(2,'0')).join('');
+            },
+            copyRoomLink() {
+                const link = location.href;
+                if (navigator.clipboard?.writeText) navigator.clipboard.writeText(link).then(() => alert('คัดลอกลิงก์แล้ว ส่งให้เพื่อนเพื่อเปิดบิลเดียวกัน')).catch(() => prompt('คัดลอกลิงก์นี้', link));
+                else prompt('คัดลอกลิงก์นี้', link);
+            },
+            createNewRoom() {
+                if (!confirm('สร้างบิลใหม่? บิลเดิมยังอยู่ที่ลิงก์เดิม กรุณาเก็บลิงก์ไว้ก่อน')) return;
+                location.href = location.pathname + location.search + '#' + this.generateRoomId();
+                location.reload();
+            },
+            queueFirebaseSave() {
+                clearTimeout(this._syncTimer);
+                this._localWritePending = true;
+                this.syncStatus = 'กำลังบันทึก...';
+                this._syncTimer = setTimeout(async () => {
+                    try {
+                        await this._roomRef.set(this.getCleanData());
+                        this.syncStatus = 'บันทึกบน Firebase แล้ว';
+                    } catch (error) { this.syncStatus = 'บันทึกไม่สำเร็จ: ' + error.message; alert(this.syncStatus); }
+                    finally { this._localWritePending = false; }
+                }, 350);
+            },
             getCleanData() {
                 return JSON.parse(JSON.stringify({
                     people: this.people, expenses: this.expenses, currentShop: this.currentShop,
                     savedShops: this.savedShops, shopDefaults: this.shopDefaults, activeShopMembers: this.activeShopMembers,
-                    shopMemberMap: this.shopMemberMap, payment: this.payment
+                    shopMemberMap: this.shopMemberMap, payment: this.payment, memberPayments: this.memberPayments
                 }));
             },
             saveData() {
-                localStorage.setItem('bill_v1_0_0', JSON.stringify(this.getCleanData()));
-                localStorage.setItem('current_bill_id', this.currentLoadedId);
-                this.isModified = true;
+                if (this.syncReady && !this._applyingRemote) this.queueFirebaseSave();
+                try {
+                    localStorage.setItem('bill_v1_0_0', JSON.stringify(this.getCleanData()));
+                    localStorage.setItem('current_bill_id', this.currentLoadedId ?? '');
+                    this.isModified = true;
+                } catch (err) { alert('บันทึกไม่สำเร็จ: พื้นที่เบราว์เซอร์อาจเต็ม กรุณา Export ข้อมูลเป็น JSON และลดขนาดรูป QR'); }
             },
             loadCurrentSession() {
-                const d = JSON.parse(localStorage.getItem('bill_v1_0_0'));
+                let d = null; try { d = JSON.parse(localStorage.getItem('bill_v1_0_0')); } catch (err) { alert('ข้อมูลที่บันทึกไว้เสียหาย กรุณานำเข้าไฟล์สำรอง'); }
                 if(d) { const currentBackups = this.backups; Object.assign(this.$data, d); this.backups = currentBackups; }
                 this.currentLoadedId = localStorage.getItem('current_bill_id') ? parseInt(localStorage.getItem('current_bill_id')) : null;
             },
@@ -2945,7 +3059,7 @@
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `BillSpliter_Backup_${new Date().toISOString().slice(0,10)}.json`;
+                a.download = `Sharebills_Backup_${new Date().toISOString().slice(0,10)}.json`;
                 a.click();
                 URL.revokeObjectURL(url);
             },
@@ -2958,12 +3072,13 @@
                     try {
                         const imported = JSON.parse(event.target.result);
                         if(confirm('ต้องการเขียนทับข้อมูลทั้งหมดด้วยข้อมูลจากไฟล์ที่เลือกใช่หรือไม่?')) {
+                            if (this.syncReady && imported.current) this._roomRef.set(imported.current).catch(err => alert(err.message));
                             localStorage.setItem('bill_v1_0_0', JSON.stringify(imported.current));
                             localStorage.setItem('backups_v1_0', JSON.stringify(imported.backups));
                             localStorage.setItem('current_bill_id', imported.currentId);
                             location.reload();
                         }
-                    } catch(err) { alert('ไฟล์ไม่ถูกต้อง กรุณาเลือกไฟล์ .json ของ BillSpliter เท่านั้น'); }
+                    } catch(err) { alert('ไฟล์ไม่ถูกต้อง กรุณาเลือกไฟล์ .json ของ Sharebills เท่านั้น'); }
                 };
                 reader.readAsText(file);
             },
@@ -2971,13 +3086,15 @@
             addPerson() {
                 const name = (this.newPerson || '').trim();
                 if (!name || this.people.includes(name)) return;
-                this.people.push(name); this.newPerson = ''; this.showMemberInput = true; this.saveData();
+                this.people.push(name); if (!this.selectedPaymentMember) this.selectedPaymentMember = name; this.newPerson = ''; this.showMemberInput = true; this.saveData();
             },
             removePerson(idx) {
+                if (this.expenses.some(ex => ex.payer === this.people[idx] || ex.consumers?.includes(this.people[idx]) || Object.hasOwn(ex.customAmounts || {}, this.people[idx]))) { alert('สมาชิกนี้มีประวัติการจ่ายหรือหารเงิน กรุณาแก้ไขรายการที่เกี่ยวข้องก่อนลบ เพื่อไม่ให้ยอดเงินผิด'); return; }
                 if(confirm('ลบสมาชิก?')) {
                     const removed = this.people.splice(idx, 1)[0];
                     // Remove from active check-in
                     this.activeShopMembers = this.activeShopMembers.filter(p => p !== removed);
+                    if (this.memberPayments) delete this.memberPayments[removed]; if (this.selectedPaymentMember === removed) this.selectedPaymentMember = this.people[0] || '';
                     // Remove from shopMemberMap for all shops
                     Object.keys(this.shopMemberMap).forEach(shop => {
                         this.shopMemberMap[shop] = this.shopMemberMap[shop].filter(p => p !== removed);
@@ -3102,10 +3219,10 @@
                 this.editingShopIdx = idx; this.tempShopName = shop;
             },
             saveEditShop(idx) {
-                if(this.shopManagerMode !== 'editor') return;
+                if(this.shopManagerMode !== 'editor' || this.savedShops[idx] !== this.currentShop) return;
                 if(this.tempShopName) {
                     const old = this.savedShops[idx]; const n = this.tempShopName.trim();
-                    if(!n) return;
+                    if(!n || (n !== old && this.savedShops.includes(n))) { alert('ชื่อร้านว่างหรือซ้ำกับร้านที่มีอยู่'); return; }
                     this.savedShops[idx] = n;
                     this.expenses.forEach(ex => { if(ex.shop === old) ex.shop = n; });
                     if(this.shopMemberMap[old]) { this.shopMemberMap[n] = this.shopMemberMap[old]; delete this.shopMemberMap[old]; }
@@ -3130,7 +3247,7 @@
             },
             selectShopInline(n) { if(!n) { this.currentShop = ''; this.selectedShopForManager = ''; this.tempEditShopName = ''; this.activeShopMembers = []; this.form.consumers = []; this.form.payer = ''; this.pruneCustomSplitInputs(); return; } this.currentShop = n; this.selectedShopForManager = n; this.tempEditShopName = n; this.activeShopMembers = this.shopMemberMap[n] ? [...this.shopMemberMap[n]] : [...this.people]; this.form.consumers = [...this.activeShopMembers]; this.pruneCustomSplitInputs(); this.updateFormPayer(); },
             selectShopFromManager(n) { this.selectShopInline(n); this.expandedShopPanels[n] = true; bootstrap.Modal.getInstance(document.getElementById('shopManagerModal')).hide(); },
-            editExpense(ex) { this.leftPanelTab = 'manager'; this.currentShop = ex.shop; this.activeShopMembers = this.shopMemberMap[ex.shop] ? [...this.shopMemberMap[ex.shop]] : [...this.people]; this.form = {...ex, consumers: [...ex.consumers]}; this.splitMode = ex.customSplit ? 'custom' : 'equal'; this.customInputMode = 'amount'; this.customAmounts = {...(ex.customAmounts || {})}; this.customAmountInputs = {}; this.customPercentInputs = {}; this.syncCustomPercentsFromAmounts(); this.editingIndex = ex.id; window.scrollTo({ top: 0, behavior: 'smooth' }); },
+            editExpense(ex) { this.leftPanelTab = 'manager'; this.currentShop = ex.shop; this.activeShopMembers = this.shopMemberMap[ex.shop] ? [...this.shopMemberMap[ex.shop]] : [...this.people]; this.form = {...ex, consumers: [...ex.consumers]}; this.splitMode = ex.quantitySplit ? 'quantity' : ex.customSplit ? 'custom' : 'equal'; this.quantities = {...(ex.quantities || {})}; this.customInputMode = 'amount'; this.customAmounts = {...(ex.customAmounts || {})}; this.customAmountInputs = {}; this.customPercentInputs = {}; this.syncCustomPercentsFromAmounts(); this.editingIndex = ex.id; window.scrollTo({ top: 0, behavior: 'smooth' }); },
             onShopInputChange(n) { if (this.shopMemberMap[n]) { this.activeShopMembers = [...this.shopMemberMap[n]]; this.form.consumers = [...this.activeShopMembers]; this.updateFormPayer(); } },
             manualAddShop() { const shopName = this.currentShop.trim(); if(shopName) { this.currentShop = shopName; if(!this.savedShops.includes(shopName)) this.savedShops.push(shopName); this.shopMemberMap[shopName] = [...this.activeShopMembers]; this.expandedShopPanels[shopName] = true; this.saveData(); this.showToast(); } },
             toggleActiveMembers(all) { this.activeShopMembers = all ? [...this.people] : []; this.pruneCustomSplitInputs(); if (this.currentShop) this.shopMemberMap[this.currentShop] = [...this.activeShopMembers]; this.form.consumers = [...this.activeShopMembers]; this.saveData(); },
@@ -3147,6 +3264,8 @@
                     }
                 };
                 this.people[i] = name;
+                if (this.selectedPaymentMember === oldName) this.selectedPaymentMember = name;
+                if (this.memberPayments) renameKey(this.memberPayments);
                 this.activeShopMembers = renameList(this.activeShopMembers);
                 this.newShopMembers = renameList(this.newShopMembers);
                 this.form.consumers = renameList(this.form.consumers);
@@ -3163,8 +3282,19 @@
                 if (this.calculatorTarget?.type === 'member' && this.calculatorTarget.member === oldName) this.calculatorTarget.member = name;
                 this.editingMemberIdx = -1; this.saveData();
             },
-            saveExpense() { const d = { id: this.form.id || Date.now(), shop: this.currentShop, item: this.form.item, price: this.form.price, payer: this.form.payer, consumers: [...this.form.consumers], customSplit: this.splitMode === 'custom', customAmounts: this.getCustomAmountsForSave() }; if(this.form.id) { const idx = this.expenses.findIndex(e => e.id === this.form.id); this.expenses[idx] = d; } else this.expenses.push(d); this.resetForm(); this.saveData(); this.showToast(); },
-            resetForm() { this.form = { id: null, item: '', price: null, payer: '', consumers: [...this.activeShopMembers] }; this.customAmounts = {}; this.customPercents = {}; this.customAmountInputs = {}; this.customPercentInputs = {}; this.customInputMode = 'amount'; this.editingIndex = null; this.updateFormPayer(); },
+            saveExpense() {
+                if (!this.isFormValid) { alert('ข้อมูลรายการไม่ครบหรือยอดแบ่งไม่ตรงกับราคา'); return; }
+                const id = this.form.id || (Date.now() + Math.random());
+                const d = { id, shop: this.currentShop, item: this.form.item.trim(), price: this.roundSplitValue(Number(this.form.price)), payer: this.form.payer, consumers: [...this.form.consumers], customSplit: this.splitMode === 'custom', quantitySplit: this.splitMode === 'quantity', quantities: {...this.quantities}, customAmounts: this.getCustomAmountsForSave() };
+                if (this.form.id) {
+                    const idx = this.expenses.findIndex(e => e.id === this.form.id);
+                    if (idx < 0) { alert('ไม่พบรายการเดิม กรุณาเลือกแก้ไขใหม่'); return; }
+                    this.expenses[idx] = d;
+                } else this.expenses.push(d);
+                this.resetForm(); this.saveData(); this.showToast();
+            },
+            resetForm() { this.form = { id: null, item: '', price: null, payer: '', consumers: [...this.activeShopMembers] }; this.quantities = {}; this.splitMode = 'equal'; this.customAmounts = {}; this.customPercents = {}; this.customAmountInputs = {}; this.customPercentInputs = {}; this.customInputMode = 'amount'; this.editingIndex = null; this.updateFormPayer(); },
+            setQuantity(p, value) { const n = Number(value); this.quantities[p] = Number.isSafeInteger(n) && n >= 0 && n <= 9999 ? n : 0; },
             toggleConsumers(all) { this.form.consumers = all ? [...this.activeShopMembers] : []; },
             toggleConsumer(p) { if(this.form.consumers.includes(p)) this.form.consumers = this.form.consumers.filter(x => x !== p); else this.form.consumers.push(p); },
             updateFormPayer() { if(this.shopDefaults[this.currentShop]) this.form.payer = this.shopDefaults[this.currentShop]; },
@@ -3376,10 +3506,10 @@
                 return '2.85rem';
             },
             formatNumber(n) { return n.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }); },
-            getAmountPerPerson(ex, p) { if(ex.customSplit) return ex.customAmounts[p] || 0; return ex.consumers.includes(p) ? ex.price / ex.consumers.length : 0; },
+            getAmountPerPerson(ex, p) { return (this.getSharesInSatang(ex)[p] || 0) / 100; },
             getShopSubtotal(items, p) { return items.reduce((s, ex) => s + this.getAmountPerPerson(ex, p), 0); },
             getExpenseShares(ex, shopName) {
-                return (this.shopMemberMap[shopName] || this.people)
+                return this.people
                     .map(name => ({ name, amount: this.getAmountPerPerson(ex, name) }))
                     .filter(share => share.amount > 0);
             },
@@ -3447,14 +3577,37 @@
             },
             zoom(d) { this.zoomLevel = Math.max(0.1, Math.min(3, this.zoomLevel + d)); },
             showToast() { const t = document.getElementById('liveToast'); if(t) new bootstrap.Toast(t).show(); },
-            uploadQR(e) { const f = e.target.files[0]; if(f) { const r = new FileReader(); r.onload = (v) => { this.payment.qrImage = v.target.result; this.saveData(); }; r.readAsDataURL(f); } },
-            createBackup() { const n = prompt("ระบุชื่อบิล:") || new Date().toLocaleString(); const id = Date.now(); const b = { id: id, name: n, time: new Date().toLocaleString(), data: this.getCleanData() }; this.backups.unshift(b); this.saveBackupsToStorage(); this.currentLoadedId = id; this.isModified = false; this.showToast(); },
+            getMemberPayment(p) {
+                return (this.memberPayments || {})[p] || (Object.keys(this.memberPayments || {}).length === 0 && p === this.people[0] ? this.payment : null) || { type:'qrcode', detail:'', name:'', bankName:'', qrImage:null };
+            },
+            setMemberPaymentField(field, value) {
+                const p = this.selectedPaymentMember; if (!p) return;
+                (this.memberPayments ||= {})[p] = {...this.getMemberPayment(p), [field]: value};
+                this.saveData();
+            },
+            uploadMemberQR(e) {
+                const f = e.target.files?.[0]; const p = this.selectedPaymentMember; if (!f || !p) return;
+                if (!['image/png','image/jpeg','image/webp'].includes(f.type) || f.size > 1024*1024) { alert('ใช้รูป PNG/JPG/WebP ไม่เกิน 1 MB'); return; }
+                const reader = new FileReader();
+                reader.onload = () => { (this.memberPayments ||= {})[p] = {...this.getMemberPayment(p), qrImage: reader.result}; this.saveData(); };
+                reader.onerror = () => alert('อ่านรูปไม่สำเร็จ'); reader.readAsDataURL(f); e.target.value = '';
+            },
+            uploadQR(e) {
+                const f = e.target.files?.[0]; if (!f) return;
+                if (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type)) { alert('รองรับเฉพาะ PNG, JPG และ WebP'); return; }
+                if (f.size > 2 * 1024 * 1024) { alert('รูป QR ต้องไม่เกิน 2 MB กรุณาลดขนาดรูปก่อน'); return; }
+                const r = new FileReader();
+                r.onload = () => { this.payment.qrImage = r.result; this.saveData(); this.showToast(); };
+                r.onerror = () => alert('อ่านไฟล์รูปไม่สำเร็จ');
+                r.readAsDataURL(f); e.target.value = '';
+            },
+            createBackup() { const n = prompt("ระบุชื่อบิล:") || new Date().toLocaleString(); const id = Date.now(); const b = { id: id, name: n, time: new Date().toLocaleString(), data: this.getCleanData() }; this.backups.unshift(b); this.saveBackupsToStorage(); this.currentLoadedId = id; this.saveData(); this.isModified = false; this.showToast(); },
             updateCurrentBackup() { const idx = this.backups.findIndex(b => b.id === this.currentLoadedId); if(idx > -1) { this.backups[idx].data = this.getCleanData(); this.backups[idx].time = new Date().toLocaleString(); this.saveBackupsToStorage(); this.isModified = false; this.showToast(); } },
-            loadBackups() { this.backups = JSON.parse(localStorage.getItem('backups_v1_0')) || []; },
-            saveBackupsToStorage() { localStorage.setItem('backups_v1_0', JSON.stringify(this.backups)); },
-            restoreBackup(idx) { if(confirm('โหลดข้อมูลประวัตินี้หรือไม่? (ข้อมูลปัจจุบันจะถูกเขียนทับ)')) { const b = JSON.parse(JSON.stringify(this.backups[idx])); const curB = this.backups; Object.assign(this.$data, b.data); this.backups = curB; this.currentLoadedId = b.id; this.isModified = false; this.saveData(); bootstrap.Modal.getInstance(document.getElementById('backupModal')).hide(); } },
+            loadBackups() { try { const b = JSON.parse(localStorage.getItem('backups_v1_0')); this.backups = Array.isArray(b) ? b : []; } catch (err) { this.backups = []; } },
+            saveBackupsToStorage() { try { localStorage.setItem('backups_v1_0', JSON.stringify(this.backups)); } catch (err) { alert('บันทึกประวัติไม่สำเร็จ: พื้นที่จัดเก็บอาจเต็ม กรุณา Export JSON'); } },
+            restoreBackup(idx) { if(confirm('โหลดข้อมูลประวัตินี้หรือไม่? (ข้อมูลปัจจุบันจะถูกเขียนทับ)')) { const b = JSON.parse(JSON.stringify(this.backups[idx])); const curB = this.backups; Object.assign(this.$data, b.data); this.backups = curB; this.currentLoadedId = b.id; this.saveData(); this.isModified = false; bootstrap.Modal.getInstance(document.getElementById('backupModal')).hide(); } },
             removeBackup(idx) { if(confirm('ลบประวัติ?')) { if (this.backups[idx].id === this.currentLoadedId) this.currentLoadedId = null; this.backups.splice(idx, 1); this.saveBackupsToStorage(); } },
-            resetAll() { if(confirm('ล้างข้อมูลทั้งหมด?')) { localStorage.removeItem('bill_v1_0_0'); localStorage.removeItem('current_bill_id'); location.reload(); } },
+            resetAll() { if(confirm('ล้างข้อมูลของบิลนี้บน Firebase สำหรับทุกคน?')) { if (this.syncReady) this._roomRef.remove().then(() => location.reload()).catch(e => alert(e.message)); } },
             onDragStartShop(e, i) { e.dataTransfer.setData('type', 'shop'); e.dataTransfer.setData('index', i); },
             onDropShop(e, t) { if(this.shopManagerMode !== 'editor') return; if(e.dataTransfer.getData('type')==='shop') { const f = e.dataTransfer.getData('index'); const item = this.savedShops.splice(f, 1)[0]; this.savedShops.splice(t, 0, item); this.saveData(); } },
             onDragStartGroup(e, shopName) { e.dataTransfer.setData('type', 'shop-group'); e.dataTransfer.setData('shop', shopName); e.dataTransfer.effectAllowed = 'move'; },
@@ -3609,7 +3762,7 @@
             },
             async renderReceiptBlob(format) {
                 await this.$nextTick();
-                const el = document.getElementById('captureArea');
+                const el = this.receiptPlatform === 'desktop' ? document.getElementById('captureArea') : document.querySelector('#summaryModal .mobile-summary-view');
                 if (!el) throw new Error('Receipt is unavailable');
                 if (document.fonts?.ready) await document.fonts.ready;
                 await Promise.all([...el.querySelectorAll('img')].filter(img => img.getAttribute('src')).map(img => {
@@ -3637,10 +3790,9 @@
                     scale, useCORS: true, backgroundColor: '#f3f4f6',
                     onclone: clonedDocument => {
                         const receipt = clonedDocument.getElementById('captureArea');
-                        receipt.style.transform = 'none';
-                        receipt.style.WebkitTransform = 'none';
-                        receipt.style.marginBottom = '0';
-                        receipt.parentElement.style.left = '0';
+                        if (receipt) { receipt.style.transform = 'none'; receipt.style.WebkitTransform = 'none'; receipt.style.marginBottom = '0'; receipt.parentElement.style.left = '0'; }
+                        const mobile = clonedDocument.querySelector('#summaryModal .mobile-summary-view');
+                        if (mobile) { mobile.style.position = 'static'; mobile.style.width = '440px'; mobile.style.maxWidth = '440px'; mobile.style.display = 'grid'; mobile.style.height = 'auto'; mobile.style.overflow = 'visible'; mobile.style.background = '#F7F3EE'; mobile.style.padding = '16px'; }
                     }
                 });
                 return new Promise((resolve, reject) => {
